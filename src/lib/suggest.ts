@@ -121,20 +121,6 @@ const fixBehind = (label: string) => (view: EditorView, _c: Completion, from: nu
   });
 };
 
-/** Puts in the word being typed and the space after it, so writing goes straight on.
- *  If a space or punctuation already follows, the caret moves past a space instead. */
-const finishWord = (view: EditorView, c: Completion, from: number, to: number) => {
-  const next = view.state.sliceDoc(to, to + 1);
-  const space = next === '' || !/[\s.,;:!?)\]'"]/.test(next);
-  const insert = c.label + (space ? ' ' : '');
-  view.dispatch({
-    changes: { from, to, insert },
-    selection: { anchor: from + insert.length + (next === ' ' ? 1 : 0) },
-    annotations: pickedCompletion.of(c),
-    userEvent: 'input.complete',
-  });
-};
-
 /** Offers words as you type, and spelling fixes for a word that looks mistyped,
  *  including the word just finished when the caret has moved past it. */
 export function wordSource(ctx: CompletionContext): CompletionResult | null {
@@ -183,7 +169,6 @@ export function wordSource(ctx: CompletionContext): CompletionResult | null {
   if (!options.length && misspelled(typed, counts)) options.push(...fixes(typed));
   if (!options.length) return null;
   options.sort((a, b) => (b.boost ?? 0) - (a.boost ?? 0));
-  for (const o of options) o.apply = finishWord;
   // an explicit end, so a list still showing after a space doesn't replace the space too;
   // and once a non-letter is typed the sources run again, for the finished word
   return { from: word.from, to: word.to, options: options.slice(0, MAX), filter: false, validFor: /^[A-Za-z][A-Za-z']*$/ };
