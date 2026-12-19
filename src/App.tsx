@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { CSSProperties, useEffect, useState } from 'react';
 import { Editor } from './components/Editor';
 import { Explorer } from './components/Explorer';
 import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { TopBar } from './components/TopBar';
-import { countWords, parse, serialize } from './lib/markdown';
+import { countWords } from './lib/markdown';
+import { live, Prefs, savePrefs } from './lib/prefs';
 import { desktop, exportDesktop } from './lib/workspace';
 import { useZen } from './useZen';
 
@@ -18,6 +19,12 @@ export function App() {
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [folderNote, setFolderNote] = useState(false);
+  const [prefs, setPrefs] = useState<Prefs>(() => ({ ...live }));
+  const changePrefs = (next: Prefs) => {
+    Object.assign(live, next);
+    savePrefs(next);
+    setPrefs(next);
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -30,7 +37,7 @@ export function App() {
       setSide(false);
       setMenu(false);
     }
-  }, [state.typing, state.blocks]);
+  }, [state.typing, state.text]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -71,13 +78,17 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menu, sheet, side, zen]);
 
-  const markdown = serialize(state.blocks);
+  const markdown = state.text;
   const words = countWords(markdown);
   const name = state.nodes.find((n) => n.id === state.cur)?.name ?? 'untitled.md';
   const hidden = state.typing && !sheet;
 
   return (
-    <div className="zen" onMouseMove={zen.wake}>
+    <div
+      className={`zen${prefs.typewriter ? ' is-typewriter' : ''}`}
+      style={{ '--grow': prefs.grow } as CSSProperties}
+      onMouseMove={zen.wake}
+    >
       <TopBar
         hidden={hidden}
         name={name}
@@ -97,9 +108,11 @@ export function App() {
         }}
         onImport={async (file) => {
           setMenu(false);
-          await zen.addDoc(file.name, serialize(parse(await file.text())));
+          await zen.addDoc(file.name, (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
         }}
         onExport={desktop() ? () => void exportDesktop(name, markdown) : undefined}
+        prefs={prefs}
+        onPrefs={changePrefs}
       />
       <div className="body">
         {side && (

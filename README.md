@@ -26,8 +26,20 @@ version to keep. A save never overwrites a change it has not seen.
 
 ## Editing
 
-Click to put the caret there, or drag across lines to select them; the selected lines open together
-for editing. Copy, cut and paste keep Markdown and blank lines. Undo and redo (Ctrl Shift Z or Ctrl Y)
-are kept per file while the app is open.
+The editor is [CodeMirror 6](https://codemirror.net/). It holds the file's Markdown as it is; lines
+you are not editing show it styled, with the markers hidden. Clicking, double-clicking, dragging,
+input methods, copy and paste work as in any text field. Undo and redo (Ctrl Shift Z or Ctrl Y) are
+kept per file while the app is open. Ctrl F finds and replaces.
+
+In the More menu:
+
+- **Typing line size** sets how much the line you type on grows, from 1× to 2.5×.
+- **Typewriter scrolling** keeps that line in the middle of the window while you type or move with
+  the keyboard. Clicks don't scroll the page.
+
+Both are remembered.
+
+The editor code is in `src/lib`: `editorState.ts` sets up an editor for a file, `livePreview.ts`
+styles it, `commands.ts` has the formatting commands, and `prefs.ts` the two settings.
 
 The browser version has no folder access; it keeps sample files in local storage.

@@ -1,4 +1,4 @@
-import { keyNames, keysOf, lineCommands, textCommands } from '../lib/shortcuts';
+import { editCommands, keyNames, keysOf, lineCommands, Shortcut, textCommands } from '../lib/shortcuts';
 import type { Zen } from '../useZen';
 import { CloseIcon } from './icons';
 
@@ -11,25 +11,16 @@ interface Row {
 
 export function ShortcutsSheet({ zen, onClose, onFiles }: { zen: Zen; onClose(): void; onFiles(): void }) {
   const k = keyNames();
-  const fromCommands = (list: typeof textCommands): Row[] =>
-    list.map((c) => ({ label: c.label, md: c.md, keys: keysOf(c), run: () => c.run(zen) }));
+  const fromCommands = (list: Shortcut[]): Row[] =>
+    list.map((c) => ({ label: c.label, md: c.md, keys: keysOf(c.key), run: () => zen.run(c.run) }));
   const groups: [string, Row[]][] = [
     ['Text', fromCommands(textCommands)],
     ['Lines', fromCommands(lineCommands)],
+    ['Editing', fromCommands(editCommands)],
     ['App', [
       { label: 'Preview or edit', keys: [k.mod, '.'], run: () => zen.setMode(zen.ref.current.mode === 'edit' ? 'preview' : 'edit') },
       { label: 'Back to preview', keys: ['Esc'], run: () => zen.setMode('preview') },
       { label: 'Files', keys: [k.mod, k.shift, 'E'], run: onFiles },
-      { label: 'Undo', keys: [k.mod, 'Z'], run: zen.undo },
-      { label: 'Redo', keys: [k.mod, k.shift, 'Z'], run: zen.redo },
-      {
-        label: 'Select all',
-        keys: [k.mod, 'A'],
-        run: () => {
-          const blocks = zen.ref.current.blocks;
-          zen.select(0, blocks.length - 1, 0, blocks.map((b) => b.text).join('\n').length);
-        },
-      },
     ]],
   ];
 

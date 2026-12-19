@@ -1,83 +1,68 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
+import { key, place, text, type, view } from './test/editor';
 
 const saved = () => JSON.parse(localStorage.getItem('zen-md-v3')!).docs.quiet as string;
-const editor = () => document.querySelector('textarea') as HTMLTextAreaElement;
-
-/** Presses and releases the mouse with the browser's selection set from
- *  `start` to `end`, as a click or a drag over rendered text leaves it. */
-function press(start: [HTMLElement, number], end = start) {
-  const range = document.createRange();
-  const sel = window.getSelection()!;
-  fireEvent.mouseDown(start[0]);
-  range.setStart(start[0].firstChild!, start[1]);
-  sel.removeAllRanges();
-  sel.addRange(range);
-  if (end !== start) sel.extend(end[0].firstChild!, end[1]);
-  fireEvent.mouseUp(end[0]);
-}
-
-const openLast = async () => {
-  const seg = await screen.findByText(/On a Mac/);
-  press([seg, seg.textContent!.length]);
-  return editor();
+const lineOf = (pos: number) => {
+  const v = view();
+  const { node } = v.domAtPos(pos);
+  return (node instanceof Element ? node : node.parentElement!).closest('.cm-line') as HTMLElement;
 };
+const ready = () => screen.findByText(/On a Mac/);
+const endOf = (s: string) => text().indexOf(s) + s.length;
 
 describe('App', () => {
   beforeEach(() => localStorage.clear());
   afterEach(cleanup);
 
-  it('edits the clicked line, saves it and returns to preview on Esc', async () => {
+  it('edits where clicked, saves, and returns to preview on Esc', async () => {
     render(<App />);
-    const box = await openLast();
-    expect(document.activeElement).toBe(box);
-    fireEvent.change(box, { target: { value: 'Changed line', selectionStart: 12 } });
-    await waitFor(() => expect(saved()).toContain('Changed line'));
+    await ready();
+    expect(view().dom.className).toContain('is-preview');
+    place(endOf('On a Mac'));
+    expect(view().dom.className).toContain('is-edit');
+    expect(screen.getByRole('button', { name: 'Edit' }).getAttribute('aria-pressed')).toBe('true');
+    type(', really');
+    await waitFor(() => expect(saved()).toContain('On a Mac, really, use Cmd'));
     expect(saved()).toContain('# A quiet page\n\nThe line you type on');
-    fireEvent.keyDown(editor(), { key: 'Escape' });
-    expect(document.querySelector('textarea')).toBeNull();
-    expect(screen.getByText('Changed line')).toBeTruthy();
+    key('Escape');
+    expect(view().dom.className).toContain('is-preview');
   });
 
-  it('puts the caret where the line was clicked, past hidden Markdown', async () => {
+  it('shows the edited line as Markdown, and the rest styled', async () => {
     render(<App />);
-    const seg = await screen.findByText(/with Ctrl B,/);
-    press([seg, 1]);
-    expect(editor().value.slice(0, editor().selectionStart)).toBe('- **Bold** ');
-  });
-
-  it('selects across lines by dragging and replaces the selection', async () => {
-    render(<App />);
-    const first = await screen.findByText(/^The line you type/);
-    const second = screen.getByText('Style from the keyboard');
-    press([first, 4], [second, 5]);
-    const box = editor();
-    expect(box.value).toBe(`${first.textContent}\n## Style from the keyboard`);
-    expect(box.value.slice(box.selectionStart, box.selectionEnd)).toBe(`${first.textContent!.slice(4)}\n## Style`);
-    fireEvent.change(box, { target: { value: 'The X from the keyboard', selectionStart: 5 } });
-    await waitFor(() => expect(saved()).toContain('# A quiet page\n\nThe X from the keyboard\n\n- **Bold**'));
+    await ready();
+    const at = text().indexOf('**Bold**');
+    place(at + 3);
+    expect(lineOf(at).textContent).toBe('- **Bold** with Ctrl B, *italic* with Ctrl I, `code` with Ctrl E');
+    expect(lineOf(at).className).toContain('is-active');
+    expect(lineOf(0).textContent).toBe('A quiet page');
   });
 
   it('formats from the keyboard, undoes and redoes', async () => {
     render(<App />);
-    const box = await openLast();
-    const before = box.value;
-    box.setSelectionRange(0, 2);
-    fireEvent.keyDown(box, { key: 'b', code: 'KeyB', ctrlKey: true });
-    expect(editor().value).toBe(`**On**${before.slice(2)}`);
-    fireEvent.keyDown(editor(), { key: 'z', code: 'KeyZ', ctrlKey: true });
-    expect(editor().value).toBe(before);
-    expect([editor().selectionStart, editor().selectionEnd]).toEqual([0, 2]);
-    fireEvent.keyDown(editor(), { key: 'Z', code: 'KeyZ', ctrlKey: true, shiftKey: true });
-    expect(editor().value).toBe(`**On**${before.slice(2)}`);
+    await ready();
+    const at = text().indexOf('On a Mac');
+    place(at, at + 2);
+    const before = text();
+    key('b', { ctrl: true });
+    expect(text()).toContain('**On** a Mac');
+    key('z', { ctrl: true });
+    expect(text()).toBe(before);
+    key('z', { ctrl: true, shift: true });
+    expect(text()).toContain('**On** a Mac');
+    key('z', { ctrl: true });
+    key('y', { ctrl: true });
+    expect(text()).toContain('**On** a Mac');
   });
 
   it('keeps each file\'s undo history when switching files', async () => {
     render(<App />);
-    const box = await openLast();
-    const before = box.value;
-    fireEvent.change(box, { target: { value: 'Kept', selectionStart: 4 } });
+    await ready();
+    const before = text();
+    place(endOf('On a Mac'));
+    type(' Kept');
     fireEvent.click(screen.getByRole('button', { name: 'Files' }));
     fireEvent.click(screen.getByRole('button', { name: 'ideas.md' }));
     await screen.findByText('Ideas');
@@ -85,38 +70,50 @@ describe('App', () => {
     expect((screen.getByLabelText('File name') as HTMLInputElement).value).toBe('ideas.md');
     fireEvent.click(screen.getByRole('button', { name: 'Files' }));
     fireEvent.click(screen.getByRole('button', { name: 'quiet-page.md' }));
-    await screen.findByText('Kept');
+    await screen.findByText(/Kept/);
     fireEvent.keyDown(document.body, { key: 'z', code: 'KeyZ', ctrlKey: true });
-    expect(editor().value).toBe(before);
+    expect(text()).toBe(before);
     await waitFor(() => expect(saved()).not.toContain('Kept'));
   });
 
-  it('splits on Enter and joins on Backspace', async () => {
+  it('finds and replaces', async () => {
     render(<App />);
-    const box = await openLast();
-    const before = box.value;
-    box.setSelectionRange(4, 4);
-    fireEvent.keyDown(box, { key: 'Enter' });
-    expect(editor().value).toBe(before.slice(4));
-    editor().setSelectionRange(0, 0);
-    fireEvent.keyDown(editor(), { key: 'Backspace' });
-    expect(editor().value).toBe(before);
+    await ready();
+    place(0);
+    key('f', { ctrl: true });
+    const find = await screen.findByPlaceholderText('Find');
+    fireEvent.change(find, { target: { value: 'Ctrl' } });
+    fireEvent.keyUp(find, { key: 'l' });
+    const replace = screen.getByPlaceholderText('Replace');
+    fireEvent.change(replace, { target: { value: 'Control' } });
+    fireEvent.keyUp(replace, { key: 'l' });
+    fireEvent.click(screen.getByRole('button', { name: 'replace all' }));
+    expect(text()).not.toMatch(/Ctrl/);
+    expect(text()).toContain('with Control B');
+    await waitFor(() => expect(saved()).toContain('with Control B'));
   });
 
-  it('selects the whole document', async () => {
+  it('sets the typing line size and typewriter scrolling, and remembers them', async () => {
     render(<App />);
-    const box = await openLast();
-    fireEvent.keyDown(box, { key: 'a', code: 'KeyA', ctrlKey: true });
-    expect(editor().value.startsWith('# A quiet page\nThe line')).toBe(true);
-    expect(editor().selectionEnd - editor().selectionStart).toBe(editor().value.length);
+    await ready();
+    const zen = document.querySelector('.zen') as HTMLElement;
+    expect(zen.className).toContain('is-typewriter');
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.change(screen.getByLabelText('Typing line size'), { target: { value: '2.4' } });
+    expect(zen.style.getPropertyValue('--grow')).toBe('2.4');
+    expect(screen.getByText('2.40×')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Typewriter scrolling'));
+    expect(zen.className).not.toContain('is-typewriter');
+    expect(JSON.parse(localStorage.getItem('zen-prefs')!)).toEqual({ grow: 2.4, typewriter: false });
   });
 
   it('creates and renames a file, and toggles the theme and shortcuts', async () => {
     render(<App />);
-    await screen.findByText(/On a Mac/);
+    await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Files' }));
     fireEvent.click(screen.getByRole('button', { name: 'New file' }));
-    await waitFor(() => expect(editor().value).toBe(''));
+    await waitFor(() => expect(text()).toBe(''));
+    expect(view().dom.className).toContain('is-edit');
     const name = screen.getByLabelText('File name') as HTMLInputElement;
     fireEvent.change(name, { target: { value: 'fresh.md' } });
     fireEvent.blur(name);
@@ -124,7 +121,9 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
     expect(document.documentElement.dataset.theme).toBe('light');
-    fireEvent.keyDown(window, { code: 'Slash', ctrlKey: true });
+    key('/', { ctrl: true });
+    fireEvent.keyDown(window, { key: '/', code: 'Slash', ctrlKey: true });
     expect(screen.getByRole('complementary', { name: 'Shortcuts' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Find and replace/ })).toBeTruthy();
   });
 });

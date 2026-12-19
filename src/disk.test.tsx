@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { place, text, type } from './test/editor';
 
 // A desktop app over a folder held in memory, with the Rust commands' rules.
 const disk = vi.hoisted(() => new Map<string, string>());
@@ -31,17 +32,12 @@ vi.mock('@tauri-apps/plugin-dialog', () => ({ open: async () => null, save: asyn
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function editLine(text: string, value: string) {
-  const seg = await screen.findByText(text);
-  fireEvent.mouseDown(seg);
-  const range = document.createRange();
-  range.setStart(seg.firstChild!, text.length);
-  window.getSelection()!.removeAllRanges();
-  window.getSelection()!.addRange(range);
-  fireEvent.mouseUp(seg);
-  fireEvent.change(document.querySelector('textarea')!, { target: { value, selectionStart: value.length } });
+async function editLine(line: string, value: string) {
+  await screen.findByText(line);
+  const from = text().indexOf(line);
+  place(from, from + line.length);
+  type(value);
 }
-
 describe('changes made outside the app', () => {
   beforeEach(() => {
     localStorage.clear();

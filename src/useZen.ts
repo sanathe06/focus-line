@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import * as edits from './lib/editing';
-import type { Edit, Range } from './lib/editing';
-import { Block, line, parse, serialize } from './lib/markdown';
+import { redo as redoCommand, undo as undoCommand } from '@codemirror/commands';
+import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { makeState } from './lib/editorState';
+import { Mode, modeField, setMode as setModeEffect } from './lib/livePreview';
 import { desktop, diskWorkspace, FileNode, localWorkspace, pickFolder, Workspace } from './lib/workspace';
 
 const FOLDER = 'zen-folder';
@@ -21,11 +23,9 @@ export interface State {
   nodes: FileNode[];
   open: Record<string, boolean>;
   cur: string | null;
-  blocks: Block[];
-  /** First and last line in the editor; more than one while a selection spans lines. */
-  active: number;
-  last: number;
-  mode: 'preview' | 'edit';
+  /** The open file's text, as the editor holds it. */
+  text: string;
+  mode: Mode;
   typing: boolean;
   folder: string;
   error: string;
@@ -35,22 +35,9 @@ export interface State {
 }
 
 const initial: State = {
-  nodes: [], open: {}, cur: null, blocks: [line('')], active: 0, last: 0, mode: 'preview', typing: false,
+  nodes: [], open: {}, cur: null, text: '', mode: 'preview', typing: false,
   folder: 'notes', error: '', save: 'Saved', conflict: null, notice: '',
 };
-
-interface Snapshot {
-  blocks: Block[];
-  active: number;
-  last: number;
-  a: number;
-  b: number;
-}
-
-interface History {
-  undo: Snapshot[];
-  redo: Snapshot[];
-}
 
 interface Job {
   ws: Workspace;
@@ -58,19 +45,12 @@ interface Job {
   text: string;
 }
 
-export interface Caret {
-  a: number;
-  b: number;
-  back: boolean;
-  /** Set until the editor has put this selection in the textarea. */
-  pending?: boolean;
-}
-
-const fresh = (): History => ({ undo: [], redo: [] });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isConflict = (e: unknown) => /^conflict/.test(message(e));
+/** Files are compared as the editor holds them, with plain line breaks. */
+const plain = (text: string) => text.replace(/\r\n?/g, '\n');
 
-/** Document, selection, undo history, saving and outside changes. */
+/** Files, saving and outside changes around one CodeMirror editor. */
 export function useZen() {
   const [state, setState] = useState<State>(initial);
   const ref = useRef(state);
@@ -80,18 +60,9 @@ export function useZen() {
   }, []);
 
   const ws = useRef<Workspace | null>(null);
-  const textarea = useRef<HTMLTextAreaElement | null>(null);
-  const caret = useRef<Caret>({ a: 0, b: 0, back: false });
-  /** Selection before the edit being applied, for undo. */
-  const before = useRef<[number, number]>([0, 0]);
-  /** Bumped whenever the textarea should take focus and the stored selection. */
-  const [focusToken, setFocusToken] = useState(0);
-  const focus = useCallback(() => setFocusToken((t) => t + 1), []);
-
-  // Undo history per file, for this session.
-  const histories = useRef(new Map<string, History>());
-  const history = useRef<History>(fresh());
-  const lastPush = useRef(0);
+  const view = useRef<EditorView | null>(null);
+  /** Each file's editor state, with its selection and undo history, for this session. */
+  const states = useRef(new Map<string, EditorState>());
 
   // What each file held on disk when last read or written.
   const bases = useRef(new Map<string, string>());
@@ -141,7 +112,7 @@ export function useZen() {
 
   const creating = useRef(false);
 
-  const scheduleSave = useCallback((blocks: Block[]) => {
+  const scheduleSave = useCallback((text: string) => {
     const w = ws.current;
     const id = ref.current.cur;
     if (!w) return;
@@ -155,7 +126,8 @@ export function useZen() {
           const created = await w.create(null, 'untitled.md', '');
           bases.current.set(created, '');
           update({ cur: created, nodes: await w.list() });
-          scheduleSave(ref.current.blocks);
+          localStorage.setItem(CURRENT, created);
+          scheduleSave(ref.current.text);
         } catch (e) {
           update({ save: 'Not saved', error: message(e) });
         } finally {
@@ -165,12 +137,38 @@ export function useZen() {
       return;
     }
     if (pending.current && pending.current.id !== id) void flush();
-    pending.current = { ws: w, id, text: serialize(blocks) };
+    pending.current = { ws: w, id, text };
     window.clearTimeout(timer.current);
     if (ref.current.conflict) return;
     update({ save: 'Saving…' });
     timer.current = window.setTimeout(flush, SAVE_DELAY);
   }, [flush, update]);
+
+  const stable = useMemo(() => ({
+    onDoc: (text: string) => {
+      update({ text, typing: true });
+      scheduleSave(text);
+    },
+    onMode: (mode: Mode) => update({ mode, ...(mode === 'preview' ? { typing: false } : {}) }),
+  }), [scheduleSave, update]);
+
+  /** The editor state while no view shows it. */
+  const detached = useRef<EditorState | null>(null);
+  /** Puts a file's editor state in the editor, focusing it while editing. */
+  const show = useCallback((next: EditorState) => {
+    const v = view.current;
+    const mode = next.field(modeField);
+    update({ text: next.doc.toString(), mode, typing: false });
+    if (!v) {
+      detached.current = next;
+      return;
+    }
+    v.setState(next);
+    if (mode === 'edit') v.focus();
+  }, [update]);
+
+  /** The open file's current editor state. */
+  const current = () => view.current?.state ?? detached.current;
 
   /** Flushes, and reports whether it is safe to leave the current file. */
   const settle = useCallback(async () => {
@@ -178,10 +176,10 @@ export function useZen() {
     return !pending.current;
   }, [flush]);
 
-  const switchHistory = useCallback((from: string | null, to: string) => {
-    if (from) histories.current.set(from, history.current);
-    history.current = histories.current.get(to) ?? fresh();
-    lastPush.current = 0;
+  const stash = useCallback(() => {
+    const id = ref.current.cur;
+    const s = current();
+    if (id && s) states.current.set(id, s);
   }, []);
 
   const openDoc = useCallback(async (id: string, edit = false) => {
@@ -190,20 +188,19 @@ export function useZen() {
     try {
       const text = await w.read(id);
       bases.current.set(id, text);
-      const blocks = parse(text);
-      const last = blocks.length - 1;
-      const end = blocks[last].text.length;
-      switchHistory(ref.current.cur, id);
-      caret.current = { a: end, b: end, back: false, pending: edit };
+      stash();
+      const kept = states.current.get(id);
+      let next = kept && kept.doc.toString() === plain(text) ? kept : makeState(plain(text), stable);
+      next = next.update({ effects: setModeEffect.of(edit ? 'edit' : 'preview') }).state;
       const node = ref.current.nodes.find((n) => n.id === id);
       const open = node?.parent ? { ...ref.current.open, [node.parent]: true } : ref.current.open;
-      update({ cur: id, blocks, active: last, last, open, typing: false, mode: edit ? 'edit' : 'preview', error: '', conflict: null });
+      update({ cur: id, open, error: '', conflict: null });
+      show(next);
       localStorage.setItem(CURRENT, id);
-      if (edit) focus();
     } catch (e) {
       update({ error: message(e) });
     }
-  }, [focus, settle, switchHistory, update]);
+  }, [settle, show, stable, stash, update]);
 
   const openWorkspace = useCallback(async (next: Workspace) => {
     if (!(await settle())) return false;
@@ -211,19 +208,19 @@ export function useZen() {
       const nodes = await next.list();
       ws.current = next;
       bases.current.clear();
-      histories.current.clear();
-      history.current = fresh();
+      states.current.clear();
       const stored = localStorage.getItem(CURRENT);
       const files = nodes.filter((n) => !n.dir);
       const first = files.find((n) => n.id === stored) ?? files.find((n) => n.id === 'quiet') ?? files[0];
-      update({ nodes, folder: next.name, cur: null, blocks: [line('')], active: 0, last: 0, mode: 'preview', open: {}, error: '', conflict: null });
+      update({ nodes, folder: next.name, cur: null, open: {}, error: '', conflict: null });
+      show(makeState('', stable));
       if (first) await openDoc(first.id);
       return true;
     } catch (e) {
       update({ error: message(e) });
       return false;
     }
-  }, [openDoc, settle, update]);
+  }, [openDoc, settle, show, stable, update]);
 
   useEffect(() => {
     const folder = desktop() ? localStorage.getItem(FOLDER) : null;
@@ -257,23 +254,20 @@ export function useZen() {
     };
   }, [flush, settle]);
 
-  /** Shows text read from disk in place of the current file's lines. */
+  /** Shows text read from disk in place of the open file's, keeping the caret and mode. */
   const reload = useCallback((text: string, notice: string) => {
     const s = ref.current;
-    if (!s.cur) return;
+    const old = current();
+    if (!s.cur || !old) return;
     window.clearTimeout(timer.current);
     pending.current = null;
     bases.current.set(s.cur, text);
-    const blocks = parse(text);
-    const active = Math.min(s.active, blocks.length - 1);
-    const n = blocks[active].text.length;
-    caret.current = { a: Math.min(caret.current.a, n), b: Math.min(caret.current.a, n), back: false, pending: s.mode === 'edit' };
-    history.current = fresh();
-    lastPush.current = 0;
-    update({ blocks, active, last: active, conflict: null, save: 'Saved', error: '' });
-    if (s.mode === 'edit') focus();
+    let next = makeState(plain(text), stable, Math.min(old.selection.main.head, plain(text).length));
+    next = next.update({ effects: setModeEffect.of(old.field(modeField)) }).state;
+    update({ conflict: null, save: 'Saved', error: '' });
+    show(next);
     notify(notice);
-  }, [focus, notify, update]);
+  }, [notify, show, stable, update]);
 
   // Look for changes made by other programs.
   const checking = useRef(false);
@@ -330,10 +324,11 @@ export function useZen() {
     pending.current = null;
     if (!keep) {
       bases.current.delete(id);
-      histories.current.delete(id);
+      states.current.delete(id);
       try {
         const nodes = await w.list();
-        update({ conflict: null, nodes, cur: null, blocks: [line('')], active: 0, last: 0, mode: 'preview', save: 'Saved' });
+        update({ conflict: null, nodes, cur: null, save: 'Saved' });
+        show(makeState('', stable));
         const first = nodes.find((n) => !n.dir);
         if (first) await openDoc(first.id);
       } catch (e) {
@@ -341,7 +336,7 @@ export function useZen() {
       }
       return;
     }
-    const text = serialize(s.blocks);
+    const text = s.text;
     writing.current++;
     try {
       bases.current.set(id, await w.write(id, text, null));
@@ -354,76 +349,25 @@ export function useZen() {
     } finally {
       writing.current--;
     }
-  }, [flush, openDoc, reload, update]);
+  }, [flush, openDoc, reload, show, stable, update]);
 
-  const apply = useCallback((result: Edit, hard = true) => {
-    const s = ref.current;
-    caret.current = { a: result.start, b: result.end, back: false, pending: true };
-    focus();
-    if (result.blocks === s.blocks) {
-      update({ active: result.active, last: result.last, mode: 'edit' });
-      return;
-    }
-    const now = Date.now();
-    if (hard || !lastPush.current || now - lastPush.current > 600) {
-      history.current.undo.push({ blocks: s.blocks, active: s.active, last: s.last, a: before.current[0], b: before.current[1] });
-      if (history.current.undo.length > 200) history.current.undo.shift();
-    }
-    history.current.redo = [];
-    lastPush.current = hard ? 0 : now;
-    update({ blocks: result.blocks, active: result.active, last: result.last, typing: true, mode: 'edit' });
-    scheduleSave(result.blocks);
-  }, [focus, scheduleSave, update]);
+  const setMode = useCallback((mode: Mode) => {
+    const v = view.current;
+    if (!v) return update({ mode });
+    v.dispatch({ effects: setModeEffect.of(mode), scrollIntoView: mode === 'edit' });
+    if (mode === 'edit') v.focus();
+  }, [update]);
 
-  /** The editor's lines and selection, as edits take them. */
-  const range = useCallback((): Range => {
-    const s = ref.current;
-    const ta = textarea.current;
-    const n = edits.joined(s.blocks, s.active, s.last).length;
-    const sel: [number, number] =
-      ta && ta.isConnected && document.activeElement === ta
-        ? [ta.selectionStart, ta.selectionEnd]
-        : [Math.min(caret.current.a, n), Math.min(caret.current.b, n)];
-    before.current = sel;
-    return { from: s.active, to: s.last, a: sel[0], b: sel[1] };
+  /** Runs an editor command, such as bold or undo, from outside the editor. */
+  const run = useCallback((command: (v: EditorView) => boolean) => {
+    const v = view.current;
+    if (!v) return;
+    command(v);
+    v.focus();
   }, []);
 
-  /** Shows lines `from`..`to` in the editor with a selection in their joined text. */
-  const select = useCallback((from: number, to: number, a: number, b: number, back = false) => {
-    caret.current = { a, b, back, pending: true };
-    focus();
-    update({ active: from, last: to, mode: 'edit' });
-  }, [focus, update]);
-
-  const go = useCallback((i: number, at: number) => select(i, i, at, at), [select]);
-
-  const setMode = useCallback((mode: 'preview' | 'edit') => {
-    const s = ref.current;
-    if (mode === 'preview') return update({ mode, typing: false });
-    const i = Math.max(0, Math.min(s.active, s.blocks.length - 1));
-    go(i, s.blocks[i].text.length);
-  }, [go, update]);
-
-  const format = useCallback((fn: (blocks: Block[], r: Range) => Edit) => {
-    apply(fn(ref.current.blocks, range()));
-  }, [apply, range]);
-
-  const restore = useCallback((from: Snapshot[], to: Snapshot[]) => {
-    const h = from.pop();
-    if (!h) return;
-    const s = ref.current;
-    const r = range();
-    to.push({ blocks: s.blocks, active: s.active, last: s.last, a: r.a, b: r.b });
-    caret.current = { a: h.a, b: h.b, back: false, pending: true };
-    lastPush.current = 0;
-    focus();
-    const active = Math.min(h.active, h.blocks.length - 1);
-    update({ blocks: h.blocks, active, last: Math.max(active, Math.min(h.last, h.blocks.length - 1)), mode: 'edit' });
-    scheduleSave(h.blocks);
-  }, [focus, range, scheduleSave, update]);
-
-  const undo = useCallback(() => restore(history.current.undo, history.current.redo), [restore]);
-  const redo = useCallback(() => restore(history.current.redo, history.current.undo), [restore]);
+  const undo = useCallback(() => run(undoCommand), [run]);
+  const redo = useCallback(() => run(redoCommand), [run]);
 
   const addDoc = useCallback(async (name: string, text: string) => {
     const w = ws.current;
@@ -456,10 +400,10 @@ export function useZen() {
         update({ nodes, cur: next, error: '' });
         localStorage.setItem(CURRENT, next);
       } else {
-        const h = histories.current.get(id);
-        if (h) {
-          histories.current.set(next, h);
-          histories.current.delete(id);
+        const kept = states.current.get(id);
+        if (kept) {
+          states.current.set(next, kept);
+          states.current.delete(id);
         }
         update({ nodes });
       }
@@ -482,17 +426,17 @@ export function useZen() {
     if (ref.current.typing) update({ typing: false });
   }, [update]);
 
-  const onChange = useCallback((value: string, at: number) => {
-    const s = ref.current;
-    before.current = [caret.current.a, caret.current.b];
-    const lines = value.split('\n').length;
-    apply(edits.change(s.blocks, { from: s.active, to: s.last }, value, at), lines !== s.last - s.active + 1);
-  }, [apply]);
+  /** Called by the editor component once its view exists, or with null when it goes. */
+  const attach = useCallback((v: EditorView | null) => {
+    if (!v) detached.current = view.current?.state ?? detached.current;
+    view.current = v;
+    if (v) v.setState(detached.current ?? makeState(ref.current.text, stable));
+  }, [stable]);
 
   return {
-    state, ref, textarea, caret, focusToken,
-    apply, format, range, select, go, setMode, undo, redo, resolve,
-    openDoc, addDoc, rename, openFolder, toggleDir, wake, onChange,
+    state, ref, view,
+    attach, run, setMode, undo, redo, resolve,
+    openDoc, addDoc, rename, openFolder, toggleDir, wake,
   };
 }
 

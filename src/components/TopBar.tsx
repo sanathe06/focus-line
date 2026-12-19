@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GROW_MAX, GROW_MIN, Prefs } from '../lib/prefs';
 import { keyNames } from '../lib/shortcuts';
 import { EyeIcon, MoonIcon, MoreIcon, PencilIcon, SidebarIcon, SunIcon } from './icons';
 
@@ -19,6 +20,8 @@ interface Props {
   onImport(file: File): void;
   /** Desktop only; in the browser Export is a download link. */
   onExport?: () => void;
+  prefs: Prefs;
+  onPrefs(p: Prefs): void;
 }
 
 export function TopBar(p: Props) {
@@ -77,6 +80,30 @@ export function TopBar(p: Props) {
         </button>
         {p.menu && (
           <div role="menu" aria-label="More" className="popover menu">
+            <div className="setting">
+              <span className="setting-head">
+                <label htmlFor="zen-grow">Typing line size</label>
+                <span className="mono dim">{p.prefs.grow.toFixed(2)}×</span>
+              </span>
+              <input
+                id="zen-grow"
+                type="range"
+                min={GROW_MIN}
+                max={GROW_MAX}
+                step={0.05}
+                value={p.prefs.grow}
+                onChange={(e) => p.onPrefs({ ...p.prefs, grow: Number(e.target.value) })}
+              />
+            </div>
+            <label className="zb zrow item spread check">
+              <span>Typewriter scrolling</span>
+              <input
+                type="checkbox"
+                checked={p.prefs.typewriter}
+                onChange={(e) => p.onPrefs({ ...p.prefs, typewriter: e.target.checked })}
+              />
+            </label>
+            <div className="menu-sep" role="separator" />
             <button type="button" role="menuitem" className="zb zrow item spread" onClick={p.onShortcuts}>
               <span>Shortcuts</span>
               <span className="mono dim">{k.mod} /</span>
