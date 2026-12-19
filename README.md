@@ -43,8 +43,8 @@ In the More menu:
   (off) to 6 px. Pointing at a line sharpens it a little, so you can see what you are about to click.
 - **Word suggestions** lists words as you type, from the document first and then an English
   dictionary. A word that looks mistyped gets spelling fixes, also just after you finish it, so you
-  can fix it without going back. Tab takes the highlighted one, the arrow keys move between them,
-  and Enter and Space go on typing. Ctrl Space asks for suggestions. Code and links get none.
+  can fix it without going back. Up and Down move through the list, Tab takes the highlighted word
+  and adds the space after it, and Enter and Space go on typing. Ctrl Space asks for suggestions. Code and links get none.
 
 Both are remembered.
 

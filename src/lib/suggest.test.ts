@@ -62,6 +62,22 @@ describe('word suggestions', () => {
     view.destroy();
   });
 
+  it('adds a space after a word taken while typing, unless one follows', () => {
+    setSpeller(fake);
+    const take = (doc: string, pos: number) => {
+      const view = new EditorView({ doc, selection: { anchor: pos }, extensions: [markdown()] });
+      const result = wordSource(new CompletionContext(view.state, pos, false)) as CompletionResult;
+      const option = result.options.find((o) => o.label === 'written')!;
+      (option.apply as (v: EditorView, c: Completion, from: number, to: number) => void)(view, option, result.from, result.to!);
+      const out = [view.state.doc.toString(), view.state.selection.main.head] as const;
+      view.destroy();
+      return out;
+    };
+    expect(take('It was wri', 10)).toEqual(['It was written ', 15]);
+    expect(take('It was wri by hand', 10)).toEqual(['It was written by hand', 15]);
+    expect(take('It was wri.', 10)).toEqual(['It was written.', 14]);
+  });
+
   it('leaves a word alone when the caret is inside it', () => {
     setSpeller(fake);
     expect(suggest('wri|tten')).toBeNull();
