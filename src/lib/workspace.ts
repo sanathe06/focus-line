@@ -15,7 +15,9 @@ export interface Workspace {
   name: string;
   list(): Promise<FileNode[]>;
   read(id: string): Promise<string>;
-  write(id: string, text: string): Promise<void>;
+  /** Saves unless the file no longer holds `expected` (null: save anyway).
+   *  Returns what the file now holds, as `read` would return it. */
+  write(id: string, text: string, expected: string | null): Promise<string>;
   /** Creates a file next to `beside` without overwriting; returns its id. */
   create(beside: string | null, name: string, text: string): Promise<string>;
   /** Returns the file's new id. */
@@ -52,6 +54,7 @@ export function localWorkspace(): Workspace {
     async write(id, text) {
       data.docs[id] = text;
       persist();
+      return text;
     },
     async create(beside, name, text) {
       const id = `f${Date.now()}-${data.nodes.length}`;
@@ -82,7 +85,7 @@ export function diskWorkspace(root: string): Workspace {
     name: root.split(/[\\/]/).filter(Boolean).pop() ?? root,
     list: () => invoke<FileNode[]>('list_tree', { root }),
     read: (id) => invoke<string>('read_doc', { root, path: id }),
-    write: (id, text) => invoke('write_doc', { root, path: id, text }),
+    write: (id, text, expected) => invoke<string>('write_doc', { root, path: id, text, expected }),
     create: (beside, name, text) => invoke<string>('create_doc', { root, beside, name, text }),
     rename: (id, name) => invoke<string>('rename_doc', { root, path: id, name }),
   };

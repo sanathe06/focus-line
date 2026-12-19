@@ -41,23 +41,26 @@ export const isCode = (k: Kind | null) => k === 'code' || k === 'fence';
 
 export interface Segment {
   text: string;
+  /** Where the shown text starts in the line's body, for mapping clicks to the source. */
+  from: number;
   style?: 'bolditalic' | 'bold' | 'strike' | 'code' | 'italic' | 'link';
 }
 
 export function inline(text: string): Segment[] {
   const re = /\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|~~(.+?)~~|`([^`]+)`|\*([^*\s][^*]*?)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   const styles = ['bolditalic', 'bold', 'strike', 'code', 'italic', 'link'] as const;
+  const opening = [3, 2, 2, 1, 1, 1];
   const segs: Segment[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (m.index > last) segs.push({ text: text.slice(last, m.index) });
+    if (m.index > last) segs.push({ text: text.slice(last, m.index), from: last });
     const i = styles.findIndex((_, n) => m![n + 1] != null);
-    segs.push({ text: m[i + 1], style: styles[i] });
+    segs.push({ text: m[i + 1], from: m.index + opening[i], style: styles[i] });
     last = re.lastIndex;
   }
-  if (last < text.length) segs.push({ text: text.slice(last) });
-  if (!segs.length) segs.push({ text: ' ' });
+  if (last < text.length) segs.push({ text: text.slice(last), from: last });
+  if (!segs.length) segs.push({ text: ' ', from: 0 });
   return segs;
 }
 

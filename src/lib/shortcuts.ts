@@ -20,12 +20,12 @@ export interface Command {
 
 const mark = (label: string, md: string, mk: string, code: string, shift = false): Command => ({
   label, md, code, shift,
-  run: (z) => z.format((b, i, a, e) => edits.wrap(b, i, a, e, mk)),
+  run: (z) => z.format((b, r) => edits.wrap(b, r, mk)),
 });
 
 const pre = (label: string, md: string, p: string, code: string, mods: Partial<Command>): Command => ({
   label, md, code, ...mods,
-  run: (z) => z.format((b, i, a, e) => edits.prefix(b, i, a, e, p)),
+  run: (z) => z.format((b, r) => edits.prefix(b, r, p)),
 });
 
 export const textCommands: Command[] = [

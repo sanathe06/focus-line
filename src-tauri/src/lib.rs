@@ -11,8 +11,8 @@ fn read_doc(root: String, path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn write_doc(root: String, path: String, text: String) -> Result<(), String> {
-    files::write(&root, &path, &text)
+fn write_doc(root: String, path: String, text: String, expected: Option<String>) -> Result<String, String> {
+    files::write(&root, &path, &text, expected.as_deref())
 }
 
 #[tauri::command]

@@ -21,6 +21,15 @@ export function ShortcutsSheet({ zen, onClose, onFiles }: { zen: Zen; onClose():
       { label: 'Back to preview', keys: ['Esc'], run: () => zen.setMode('preview') },
       { label: 'Files', keys: [k.mod, k.shift, 'E'], run: onFiles },
       { label: 'Undo', keys: [k.mod, 'Z'], run: zen.undo },
+      { label: 'Redo', keys: [k.mod, k.shift, 'Z'], run: zen.redo },
+      {
+        label: 'Select all',
+        keys: [k.mod, 'A'],
+        run: () => {
+          const blocks = zen.ref.current.blocks;
+          zen.select(0, blocks.length - 1, 0, blocks.map((b) => b.text).join('\n').length);
+        },
+      },
     ]],
   ];
 

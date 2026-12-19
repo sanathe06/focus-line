@@ -46,6 +46,14 @@ export function App() {
         return;
       }
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      // the editor and the file name field have their own undo
+      const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (!field && (e.code === 'KeyZ' || (e.code === 'KeyY' && !e.shiftKey))) {
+        e.preventDefault();
+        if (e.code === 'KeyY' || e.shiftKey) zen.redo();
+        else zen.undo();
+        return;
+      }
       const files = () => setSide((v) => !v);
       const map: Record<string, () => void> = e.shiftKey
         ? { KeyE: files }
@@ -125,8 +133,21 @@ export function App() {
       </div>
       <footer className={`footer chrome${hidden ? ' is-hidden' : ''}`}>
         <span>{words} words, {Math.max(1, Math.round(words / 200))} min</span>
-        <span role="status">{state.error ? `${state.save}: ${state.error}` : state.save}</span>
+        <span role="status">{state.notice || (state.error ? `${state.save}: ${state.error}` : state.save)}</span>
       </footer>
+      {state.conflict && (
+        <div role="alert" className="conflict">
+          <span>
+            {state.conflict.disk === null
+              ? `${name} was moved or deleted outside the app.`
+              : `${name} changed outside the app.`}
+          </span>
+          <button type="button" className="zb zrow" onClick={() => void zen.resolve(true)}>Keep my version</button>
+          <button type="button" className="zb zrow" onClick={() => void zen.resolve(false)}>
+            {state.conflict.disk === null ? 'Close it' : 'Use the version on disk'}
+          </button>
+        </div>
+      )}
       {sheet && <ShortcutsSheet zen={zen} onClose={() => setSheet(false)} onFiles={() => setSide((v) => !v)} />}
     </div>
   );

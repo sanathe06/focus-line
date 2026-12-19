@@ -102,15 +102,34 @@ pub fn list(root: &str) -> Result<Vec<Node>, String> {
     Ok(out)
 }
 
+/// Returned when a file no longer holds what the app last read or wrote.
+pub const CONFLICT: &str = "conflict: the file changed outside the app";
+
+fn strip_bom(text: &str) -> &str {
+    text.strip_prefix(BOM).unwrap_or(text)
+}
+
 pub fn read(root: &str, rel: &str) -> Result<String, String> {
     let text = fs::read_to_string(resolve(root, rel)?).map_err(|e| e.to_string())?;
-    Ok(text.strip_prefix(BOM).map(str::to_string).unwrap_or(text))
+    Ok(strip_bom(&text).to_string())
 }
 
 /// Replaces the file through a temporary one, keeping its line endings and BOM.
-pub fn write(root: &str, rel: &str, text: &str) -> Result<(), String> {
+/// With `expected`, refuses if the file no longer reads as that, so changes
+/// made by another program are not overwritten. Returns the file as `read` would.
+pub fn write(root: &str, rel: &str, text: &str, expected: Option<&str>) -> Result<String, String> {
     let path = resolve(root, rel)?;
-    let old = fs::read_to_string(&path).unwrap_or_default();
+    let old = match fs::read_to_string(&path) {
+        Ok(t) => Some(t),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.to_string()),
+    };
+    if let Some(expected) = expected {
+        if old.as_deref().map(strip_bom) != Some(expected) {
+            return Err(CONFLICT.to_string());
+        }
+    }
+    let old = old.unwrap_or_default();
     let mut out = if old.contains("\r\n") {
         text.replace("\r\n", "\n").replace('\n', "\r\n")
     } else {
@@ -131,7 +150,8 @@ pub fn write(root: &str, rel: &str, text: &str) -> Result<(), String> {
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
-    result.map_err(|e| e.to_string())
+    result.map_err(|e| e.to_string())?;
+    Ok(strip_bom(&out).to_string())
 }
 
 fn sibling(folder: &str, name: &str) -> String {
@@ -217,7 +237,7 @@ mod tests {
         let root = folder("escape");
         for rel in ["../x.md", "a/../../x.md", "/x.md", "C:\\x.md", ""] {
             assert!(read(&root, rel).is_err(), "{rel}");
-            assert!(write(&root, rel, "x").is_err(), "{rel}");
+            assert!(write(&root, rel, "x", None).is_err(), "{rel}");
         }
         assert!(create(&root, None, "../x", "").is_err());
     }
@@ -227,9 +247,24 @@ mod tests {
         let root = folder("write");
         fs::write(Path::new(&root).join("a.md"), "\u{feff}one\r\ntwo\r\n").unwrap();
         assert_eq!(read(&root, "a.md").unwrap(), "one\r\ntwo\r\n");
-        write(&root, "a.md", "one\nthree\n").unwrap();
+        let now = write(&root, "a.md", "one\nthree\n", Some("one\r\ntwo\r\n")).unwrap();
+        assert_eq!(now, "one\r\nthree\r\n");
         assert_eq!(fs::read_to_string(Path::new(&root).join("a.md")).unwrap(), "\u{feff}one\r\nthree\r\n");
         assert_eq!(list(&root).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn write_refuses_outside_changes() {
+        let root = folder("conflict");
+        let path = Path::new(&root).join("a.md");
+        fs::write(&path, "mine").unwrap();
+        assert_eq!(write(&root, "a.md", "next", Some("mine")).unwrap(), "next");
+        fs::write(&path, "theirs").unwrap();
+        assert_eq!(write(&root, "a.md", "again", Some("next")).unwrap_err(), CONFLICT);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "theirs");
+        fs::remove_file(&path).unwrap();
+        assert_eq!(write(&root, "a.md", "again", Some("theirs")).unwrap_err(), CONFLICT);
+        assert_eq!(write(&root, "a.md", "again", None).unwrap(), "again");
     }
 
     #[test]
