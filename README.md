@@ -36,8 +36,12 @@ In the More menu:
 - **Typing line size** sets how much the line you type on grows, from 1× to 2.5×.
 - **Typewriter scrolling** keeps that line in the middle of the window while you type or move with
   the keyboard, gliding there instead of jumping. Clicks don't scroll the page.
-- **Blur other lines** blurs and fades every line but the one you type on while editing. Pointing
-  at a line sharpens it a little, so you can see what you are about to click.
+- **Blur other lines** blurs and fades every line but the one you type on while editing, from 0
+  (off) to 6 px. Pointing at a line sharpens it a little, so you can see what you are about to click.
+- **Word suggestions** lists words as you type, from the document first and then an English
+  dictionary. A word that looks mistyped gets spelling fixes, also just after you finish it, so you
+  can fix it without going back. Tab takes the highlighted one, the arrow keys move between them,
+  and Enter and Space go on typing. Ctrl Space asks for suggestions. Code and links get none.
 
 Both are remembered.
 
