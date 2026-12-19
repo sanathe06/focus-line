@@ -15,6 +15,16 @@ A quiet Markdown editor: the line you type on grows, everything else waits. Taur
 
 Needs Node, Rust and the Visual Studio C++ Build Tools (with the ARM64 compiler on ARM machines).
 
+## Installer
+
+`npm run tauri build` makes `src-tauri/target/release/bundle/nsis/Focus Line_<version>_<arch>-setup.exe`.
+It installs for the current user only, so it needs no admin rights, into `%LOCALAPPDATA%\Focus Line`,
+with a Start menu shortcut and an entry in Installed apps. Uninstalling keeps your settings unless
+you tick the box to delete them. The first build downloads NSIS, which Tauri uses to make the installer.
+
+The version comes from `package.json` alone: the installer, Installed apps and the bottom of the
+More menu all read it from there. Change it there before building a new release.
+
 ## Files
 
 Click the folder name in the explorer to open a folder. `.md`, `.markdown` and `.txt` files are

@@ -186,6 +186,8 @@ export function TopBar(p: Props) {
                 Export .md
               </a>
             )}
+            <div className="menu-sep" role="separator" />
+            <p className="version">Focus Line {__APP_VERSION__}</p>
           </div>
         )}
       </div>

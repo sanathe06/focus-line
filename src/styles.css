@@ -109,6 +109,7 @@ a:hover { color: inherit; }
 .item { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; }
 .spread { justify-content: space-between; gap: 12px; }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+.version { margin: 0; padding: 6px 12px 4px; font-size: 12px; color: var(--dim); }
 .setting { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; font-size: 14px; }
 .setting-head { display: flex; justify-content: space-between; gap: 12px; }
 .setting input[type=range] { width: 100%; margin: 0; min-height: 28px; accent-color: var(--accent); }
