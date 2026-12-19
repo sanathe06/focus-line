@@ -39,6 +39,6 @@ The first release.
 
 ### App
 
-- Windows installer for ARM64: installs for the current user without admin rights, with a Start
-  menu shortcut and an uninstaller.
+- Windows installers for x64 (Intel and AMD) and ARM64 PCs: they install for the current user
+  without admin rights, with a Start menu shortcut and an uninstaller.
 - The version shows at the bottom of the More menu.

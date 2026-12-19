@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "installer:arm64": "tauri build --target aarch64-pc-windows-msvc",
+    "installer:x64": "tauri build --target x86_64-pc-windows-msvc"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

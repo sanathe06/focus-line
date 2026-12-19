@@ -17,8 +17,19 @@ Needs Node, Rust and the Visual Studio C++ Build Tools (with the ARM64 compiler 
 
 ## Installer
 
-`npm run tauri build` makes `src-tauri/target/release/bundle/nsis/Focus Line_<version>_<arch>-setup.exe`.
-It installs for the current user only, so it needs no admin rights, into `%LOCALAPPDATA%\Focus Line`,
+`npm run tauri build` makes an installer for the machine you build on, in
+`src-tauri/target/release/bundle/nsis/Focus Line_<version>_<arch>-setup.exe`. To build for a
+particular kind of PC, from either kind:
+
+| Command | Installer for | Written to |
+| --- | --- | --- |
+| `npm run installer:x64` | Intel and AMD PCs | `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/` |
+| `npm run installer:arm64` | ARM PCs | `src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/` |
+
+Each needs its Rust target (`rustup target add x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`)
+and the matching MSVC build tools in the Visual Studio C++ Build Tools.
+
+The installer installs for the current user only, so it needs no admin rights, into `%LOCALAPPDATA%\Focus Line`,
 with a Start menu shortcut and an entry in Installed apps. Uninstalling keeps your settings unless
 you tick the box to delete them. The first build downloads NSIS, which Tauri uses to make the installer.
 
