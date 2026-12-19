@@ -1,3 +1,4 @@
+import { acceptCompletion, startCompletion } from '@codemirror/autocomplete';
 import { insertNewline, redo, selectAll, undo } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
 import { Command, KeyBinding } from '@codemirror/view';
@@ -39,6 +40,8 @@ export const lineCommands: Shortcut[] = [
 
 export const editCommands: Shortcut[] = [
   { label: 'Find and replace', key: 'Mod-f', run: openSearchPanel },
+  { label: 'Suggest words or a fix', key: 'Ctrl-Space', run: startCompletion },
+  { label: 'Take the suggestion', key: 'Tab', run: acceptCompletion },
   { label: 'Select all', key: 'Mod-a', run: selectAll },
   { label: 'Undo', key: 'Mod-z', run: undo },
   { label: 'Redo', key: 'Mod-Shift-z', run: redo },

@@ -205,9 +205,37 @@ a:hover { color: inherit; }
 .cm-line.is-active.k-code, .cm-line.is-active.k-fence { font-size: calc(16px * var(--grow)); }
 /* typewriter: room above and below, so the first and last lines can sit in the middle */
 .is-typewriter .scroller .cm-content { padding-top: 45vh; padding-bottom: 50vh; }
+/* word suggestions */
+.scroller .cm-tooltip.cm-tooltip-autocomplete {
+  padding: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+  font-family: var(--sans);
+  font-size: 16px;
+  animation: zpop .14s ease-out;
+}
+.zen .scroller .cm-tooltip.cm-tooltip-autocomplete > ul { max-height: none; font-family: var(--sans); }
+.scroller .cm-tooltip-autocomplete > ul > li { display: flex; align-items: baseline; gap: 12px; padding: 5px 10px; border-radius: 6px; }
+.scroller .cm-tooltip-autocomplete > ul > li[aria-selected] { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--ink); }
+.scroller .cm-completionLabel { flex: 1; }
+.scroller .cm-completionMatchedText { text-decoration: none; font-weight: 600; }
+.scroller .cm-completionDetail { margin: 0; font-style: normal; font-size: 12px; color: var(--accent); }
+.scroller .completion-fix .cm-completionLabel { text-decoration: underline wavy var(--accent) 1px; text-underline-offset: 4px; }
+@keyframes zpop { from { opacity: 0; transform: translateY(-4px); } }
+
 /* focus: while editing, every line but the one being typed on blurs and fades */
-.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw) { filter: blur(2px); opacity: .4; }
-.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw):hover { filter: blur(.6px); opacity: .7; }
+.zen { --blur: 2; }
+.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw) {
+  filter: blur(calc(var(--blur) * 1px));
+  opacity: max(.25, 1 - var(--blur) * .3);
+}
+.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw):hover {
+  filter: blur(calc(var(--blur) * .3px));
+  opacity: max(.6, 1 - var(--blur) * .15);
+}
 @media (prefers-reduced-motion: reduce) {
   .scroller .cm-line { transition: none; }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GROW_MAX, GROW_MIN, Prefs } from '../lib/prefs';
+import { BLUR_MAX, GROW_MAX, GROW_MIN, Prefs } from '../lib/prefs';
 import { keyNames } from '../lib/shortcuts';
 import { EyeIcon, MoonIcon, MoreIcon, PencilIcon, SidebarIcon, SunIcon } from './icons';
 
@@ -103,12 +103,27 @@ export function TopBar(p: Props) {
                 onChange={(e) => p.onPrefs({ ...p.prefs, typewriter: e.target.checked })}
               />
             </label>
+            <div className="setting">
+              <span className="setting-head">
+                <label htmlFor="zen-blur">Blur other lines</label>
+                <span className="mono dim">{p.prefs.blur ? `${p.prefs.blur.toFixed(1)} px` : 'Off'}</span>
+              </span>
+              <input
+                id="zen-blur"
+                type="range"
+                min={0}
+                max={BLUR_MAX}
+                step={0.5}
+                value={p.prefs.blur}
+                onChange={(e) => p.onPrefs({ ...p.prefs, blur: Number(e.target.value) })}
+              />
+            </div>
             <label className="zb zrow item spread check">
-              <span>Blur other lines</span>
+              <span>Word suggestions</span>
               <input
                 type="checkbox"
-                checked={p.prefs.focus}
-                onChange={(e) => p.onPrefs({ ...p.prefs, focus: e.target.checked })}
+                checked={p.prefs.suggest}
+                onChange={(e) => p.onPrefs({ ...p.prefs, suggest: e.target.checked })}
               />
             </label>
             <div className="menu-sep" role="separator" />

@@ -5,6 +5,7 @@ import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { TopBar } from './components/TopBar';
 import { countWords } from './lib/markdown';
 import { live, Prefs, savePrefs } from './lib/prefs';
+import { loadDictionary } from './lib/suggest';
 import { desktop, exportDesktop } from './lib/workspace';
 import { useZen } from './useZen';
 
@@ -25,6 +26,13 @@ export function App() {
     savePrefs(next);
     setPrefs(next);
   };
+
+  // the dictionary is half a megabyte: load it once the page is up
+  useEffect(() => {
+    if (!prefs.suggest) return;
+    const t = window.setTimeout(() => void loadDictionary().catch(() => {}), 300);
+    return () => window.clearTimeout(t);
+  }, [prefs.suggest]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -85,8 +93,8 @@ export function App() {
 
   return (
     <div
-      className={`zen${prefs.typewriter ? ' is-typewriter' : ''}${prefs.focus ? ' is-focus' : ''}`}
-      style={{ '--grow': prefs.grow } as CSSProperties}
+      className={`zen${prefs.typewriter ? ' is-typewriter' : ''}${prefs.blur > 0 ? ' is-focus' : ''}`}
+      style={{ '--grow': prefs.grow, '--blur': prefs.blur } as CSSProperties}
       onMouseMove={zen.wake}
     >
       <TopBar

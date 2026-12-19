@@ -6,6 +6,7 @@ import { drawSelection, EditorView, keymap, placeholder } from '@codemirror/view
 import { editOnInput, livePreview, Mode, modeClass, modeField, setMode } from './livePreview';
 import { typewriter } from './prefs';
 import { zenKeymap } from './shortcuts';
+import { suggestions } from './suggest';
 
 export interface Handlers {
   onDoc(text: string): void;
@@ -43,6 +44,7 @@ export function makeState(doc: string, handlers: Handlers, caret?: number): Edit
       modeClass,
       livePreview,
       typewriter,
+      suggestions,
       escape,
       Prec.high(keymap.of(zenKeymap)),
       keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap.filter((k) => !APP_KEYS.has(k.key ?? ''))]),

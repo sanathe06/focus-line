@@ -2,25 +2,31 @@ import { Transaction } from '@codemirror/state';
 import { EditorView, ViewPlugin, ViewUpdate } from '@codemirror/view';
 import { modeField } from './livePreview';
 
-/** How much the line being typed on grows, whether it stays centered,
- *  and whether the other lines blur while typing. */
+/** How much the line being typed on grows, whether it stays centered, how much
+ *  the other lines blur while typing (0 for not at all), and whether words are suggested. */
 export interface Prefs {
   grow: number;
   typewriter: boolean;
-  focus: boolean;
+  blur: number;
+  suggest: boolean;
 }
 
 export const GROW_MIN = 1;
 export const GROW_MAX = 2.5;
+export const BLUR_MAX = 6;
 const KEY = 'zen-prefs';
-const defaults: Prefs = { grow: 1.85, typewriter: true, focus: true };
+const defaults: Prefs = { grow: 1.85, typewriter: true, blur: 2, suggest: true };
+
+const clamp = (n: unknown, min: number, max: number, fallback: number) =>
+  typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 
 export function loadPrefs(): Prefs {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
-    const flag = (k: 'typewriter' | 'focus') => (typeof p[k] === 'boolean' ? p[k] : defaults[k]);
-    const grow = typeof p.grow === 'number' ? Math.min(GROW_MAX, Math.max(GROW_MIN, p.grow)) : defaults.grow;
-    return { grow, typewriter: flag('typewriter'), focus: flag('focus') };
+    const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs> & { focus?: boolean };
+    const flag = (k: 'typewriter' | 'suggest') => (typeof p[k] === 'boolean' ? p[k] : defaults[k]);
+    // an earlier version had blur as on or off
+    const blur = p.focus === false && p.blur === undefined ? 0 : clamp(p.blur, 0, BLUR_MAX, defaults.blur);
+    return { grow: clamp(p.grow, GROW_MIN, GROW_MAX, defaults.grow), typewriter: flag('typewriter'), blur, suggest: flag('suggest') };
   } catch {
     return { ...defaults };
   }
