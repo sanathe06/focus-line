@@ -46,9 +46,10 @@ In the More menu:
   can fix it without going back. Tab takes the highlighted one, the arrow keys move between them,
   and Enter and Space go on typing. Ctrl Space asks for suggestions. Code and links get none.
 
-Both are remembered.
+These settings are remembered.
 
 The editor code is in `src/lib`: `editorState.ts` sets up an editor for a file, `livePreview.ts`
-styles it, `commands.ts` has the formatting commands, and `prefs.ts` the two settings.
+styles it, `commands.ts` has the formatting commands, `suggest.ts` the word suggestions, and
+`prefs.ts` the settings.
 
 The browser version has no folder access; it keeps sample files in local storage.
