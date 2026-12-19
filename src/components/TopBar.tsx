@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { keyNames } from '../lib/shortcuts';
+import { EyeIcon, MoonIcon, MoreIcon, PencilIcon, SidebarIcon, SunIcon } from './icons';
+
+interface Props {
+  hidden: boolean;
+  name: string;
+  editing: boolean;
+  dark: boolean;
+  side: boolean;
+  menu: boolean;
+  markdown: string;
+  onSide(): void;
+  onRename(name: string): void;
+  onMode(mode: 'preview' | 'edit'): void;
+  onTheme(): void;
+  onMenu(): void;
+  onShortcuts(): void;
+  onImport(file: File): void;
+  /** Desktop only; in the browser Export is a download link. */
+  onExport?: () => void;
+}
+
+export function TopBar(p: Props) {
+  const k = keyNames();
+  const [draft, setDraft] = useState(p.name);
+  const [copied, setCopied] = useState(false);
+  // reset the field in the same render that switches files
+  const [shown, setShown] = useState(p.name);
+  if (shown !== p.name) {
+    setShown(p.name);
+    setDraft(p.name);
+  }
+
+  const theme = p.dark ? 'Light theme' : 'Dark theme';
+  const exportName = /\.(md|markdown|txt)$/i.test(p.name) ? p.name : `${p.name}.md`;
+
+  const commit = () => {
+    p.onRename(draft);
+    // a refused rename leaves the name unchanged
+    setDraft(p.name);
+  };
+
+  return (
+    <header className={`topbar chrome${p.hidden ? ' is-hidden' : ''}`}>
+      <div className="topbar-left">
+        <button type="button" className="zb zi icon" aria-label="Files" title={`Files (${k.mod} ${k.shift} E)`} aria-expanded={p.side} onClick={p.onSide}>
+          <SidebarIcon />
+        </button>
+      </div>
+      <input
+        className="filename"
+        aria-label="File name"
+        value={draft}
+        spellCheck={false}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') setDraft(p.name);
+        }}
+      />
+      <div className="topbar-right">
+        <div role="group" aria-label="Mode" className="modes">
+          <button type="button" className="zb mode" aria-label="Preview" title="Preview (Esc)" aria-pressed={!p.editing} onClick={() => p.onMode('preview')}>
+            <EyeIcon />
+          </button>
+          <button type="button" className="zb mode" aria-label="Edit" title={`Edit (${k.mod} .)`} aria-pressed={p.editing} onClick={() => p.onMode('edit')}>
+            <PencilIcon />
+          </button>
+        </div>
+        <button type="button" className="zb zi icon" aria-label={theme} title={theme} onClick={p.onTheme}>
+          {p.dark ? <SunIcon /> : <MoonIcon />}
+        </button>
+        <button type="button" className="zb zi icon" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={p.menu} onClick={p.onMenu}>
+          <MoreIcon />
+        </button>
+        {p.menu && (
+          <div role="menu" aria-label="More" className="popover menu">
+            <button type="button" role="menuitem" className="zb zrow item spread" onClick={p.onShortcuts}>
+              <span>Shortcuts</span>
+              <span className="mono dim">{k.mod} /</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="zb zrow item"
+              onClick={() => {
+                navigator.clipboard.writeText(p.markdown).then(
+                  () => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  },
+                  () => {},
+                );
+              }}
+            >
+              {copied ? 'Copied' : 'Copy Markdown'}
+            </button>
+            <label className="zb zrow item file-item">
+              Import a file
+              <input
+                type="file"
+                accept=".md,.markdown,.txt"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) p.onImport(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {p.onExport ? (
+              <button type="button" role="menuitem" className="zb zrow item" onClick={p.onExport}>Export .md</button>
+            ) : (
+              <a role="menuitem" className="zb zrow item" href={`data:text/markdown;charset=utf-8,${encodeURIComponent(p.markdown)}`} download={exportName}>
+                Export .md
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
