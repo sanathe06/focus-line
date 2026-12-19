@@ -1,4 +1,4 @@
-# Zen Writer
+# Focus Line
 
 A quiet Markdown editor: the line you type on grows, everything else waits. Tauri 2, React, TypeScript.
 

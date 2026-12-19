@@ -38,5 +38,5 @@ pub fn run() {
             list_tree, read_doc, write_doc, create_doc, rename_doc, export_doc
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Zen writer");
+        .expect("error while running Focus Line");
 }

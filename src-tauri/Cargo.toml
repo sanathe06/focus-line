@@ -1,10 +1,11 @@
 [package]
-name = "zen-writer"
+name = "focus-line"
 version = "0.1.0"
+description = "Focus Line, a quiet Markdown editor"
 edition = "2021"
 
 [lib]
-name = "zen_writer_lib"
+name = "focus_line_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

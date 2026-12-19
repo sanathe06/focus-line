@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    zen_writer_lib::run()
+    focus_line_lib::run()
 }

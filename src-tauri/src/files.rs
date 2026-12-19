@@ -213,7 +213,7 @@ mod tests {
     use super::*;
 
     fn folder(tag: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("zen-writer-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("focus-line-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir.to_str().unwrap().to_string()
