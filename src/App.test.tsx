@@ -111,7 +111,11 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Blur other lines'), { target: { value: '0' } });
     expect(zen.className).not.toContain('is-focus');
     fireEvent.click(screen.getByLabelText('Word suggestions'));
-    expect(JSON.parse(localStorage.getItem('zen-prefs')!)).toEqual({ grow: 2.4, typewriter: false, blur: 0, suggest: false });
+    expect(zen.dataset.font).toBe('sans');
+    fireEvent.click(screen.getByRole('radio', { name: 'Legible' }));
+    expect(zen.dataset.font).toBe('legible');
+    expect(screen.getByRole('radio', { name: 'Legible' }).getAttribute('aria-checked')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('zen-prefs')!)).toEqual({ grow: 2.4, typewriter: false, blur: 0, suggest: false, font: 'legible' });
   });
 
   it('creates and renames a file, and toggles the theme and shortcuts', async () => {

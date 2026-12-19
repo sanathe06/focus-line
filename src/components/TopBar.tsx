@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BLUR_MAX, GROW_MAX, GROW_MIN, Prefs } from '../lib/prefs';
+import { BLUR_MAX, FONTS, GROW_MAX, GROW_MIN, Prefs } from '../lib/prefs';
 import { keyNames } from '../lib/shortcuts';
 import { EyeIcon, MoonIcon, MoreIcon, PencilIcon, SidebarIcon, SunIcon } from './icons';
 
@@ -80,6 +80,26 @@ export function TopBar(p: Props) {
         </button>
         {p.menu && (
           <div role="menu" aria-label="More" className="popover menu">
+            <div className="setting">
+              <span id="zen-font">Font</span>
+              <div role="radiogroup" aria-labelledby="zen-font" className="fonts">
+                {FONTS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={p.prefs.font === f.id}
+                    aria-label={f.label}
+                    title={f.label}
+                    className="zb font-choice"
+                    onClick={() => p.onPrefs({ ...p.prefs, font: f.id })}
+                  >
+                    <span className="font-sample" style={{ fontFamily: f.family }}>Aa</span>
+                    <span className="font-name">{f.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="setting">
               <span className="setting-head">
                 <label htmlFor="zen-grow">Typing line size</label>

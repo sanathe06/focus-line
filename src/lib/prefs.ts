@@ -9,13 +9,24 @@ export interface Prefs {
   typewriter: boolean;
   blur: number;
   suggest: boolean;
+  font: PageFont;
 }
+
+export type PageFont = 'sans' | 'serif' | 'mono' | 'legible';
+
+/** The page's fonts, as the menu lists them. */
+export const FONTS: { id: PageFont; label: string; family: string }[] = [
+  { id: 'sans', label: 'Sans', family: "'IBM Plex Sans', system-ui, sans-serif" },
+  { id: 'serif', label: 'Serif', family: "'IBM Plex Serif', Georgia, serif" },
+  { id: 'mono', label: 'Mono', family: "'IBM Plex Mono', ui-monospace, monospace" },
+  { id: 'legible', label: 'Legible', family: "'Atkinson Hyperlegible', system-ui, sans-serif" },
+];
 
 export const GROW_MIN = 1;
 export const GROW_MAX = 2.5;
 export const BLUR_MAX = 6;
 const KEY = 'zen-prefs';
-const defaults: Prefs = { grow: 1.85, typewriter: true, blur: 2, suggest: true };
+const defaults: Prefs = { grow: 1.85, typewriter: true, blur: 2, suggest: true, font: 'sans' };
 
 const clamp = (n: unknown, min: number, max: number, fallback: number) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
@@ -26,7 +37,8 @@ export function loadPrefs(): Prefs {
     const flag = (k: 'typewriter' | 'suggest') => (typeof p[k] === 'boolean' ? p[k] : defaults[k]);
     // an earlier version had blur as on or off
     const blur = p.focus === false && p.blur === undefined ? 0 : clamp(p.blur, 0, BLUR_MAX, defaults.blur);
-    return { grow: clamp(p.grow, GROW_MIN, GROW_MAX, defaults.grow), typewriter: flag('typewriter'), blur, suggest: flag('suggest') };
+    const font = FONTS.some((f) => f.id === p.font) ? (p.font as PageFont) : defaults.font;
+    return { grow: clamp(p.grow, GROW_MIN, GROW_MAX, defaults.grow), typewriter: flag('typewriter'), blur, suggest: flag('suggest'), font };
   } catch {
     return { ...defaults };
   }

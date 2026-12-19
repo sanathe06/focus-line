@@ -112,6 +112,12 @@ a:hover { color: inherit; }
 .setting { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; font-size: 14px; }
 .setting-head { display: flex; justify-content: space-between; gap: 12px; }
 .setting input[type=range] { width: 100%; margin: 0; min-height: 28px; accent-color: var(--accent); }
+.fonts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; background: var(--code); border-radius: 10px; }
+.font-choice { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 6px 0 4px; border-radius: 7px; color: var(--dim); text-align: center; }
+.font-choice:hover { text-decoration: none; color: var(--ink); }
+.font-choice[aria-checked='true'] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.font-sample { font-size: 20px; line-height: 1.1; }
+.font-name { font-size: 11px; }
 .check { cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .file-item { position: relative; }
@@ -160,14 +166,19 @@ a:hover { color: inherit; }
 .scroller { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .scroller .cm-editor { flex: 1; min-width: 0; height: 100%; background: transparent; color: var(--ink); }
 .scroller .cm-editor.cm-focused { outline: none; }
-.scroller .cm-scroller { overflow-y: auto; font-family: var(--sans); line-height: 1.55; scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, .35) transparent; }
+/* the page's font, picked in the More menu; menus keep Plex Sans and code stays monospace */
+.zen { --page: var(--sans); --base: 19px; }
+.zen[data-font='serif'] { --page: 'IBM Plex Serif', Georgia, serif; }
+.zen[data-font='mono'] { --page: var(--mono); --base: 17px; }
+.zen[data-font='legible'] { --page: 'Atkinson Hyperlegible', system-ui, sans-serif; --base: 20px; }
+.scroller .cm-scroller { overflow-y: auto; font-family: var(--page); line-height: 1.55; scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, .35) transparent; }
 .scroller .cm-content {
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
   padding: 64px 24px 320px;
   box-sizing: border-box;
-  font-size: 19px;
+  font-size: var(--base);
   caret-color: var(--accent);
 }
 .scroller .cm-line {
@@ -198,10 +209,10 @@ a:hover { color: inherit; }
 
 /* the line being typed on grows */
 .zen { --grow: 1.85; }
-.cm-line.is-active { font-size: calc(19px * var(--grow)); line-height: 1.35; color: var(--ink); }
-.cm-line.is-active.k-h1 { font-size: max(calc(19px * var(--grow)), calc(34px * min(var(--grow), 1.15))); }
-.cm-line.is-active.k-h2 { font-size: max(calc(19px * var(--grow)), calc(26px * min(var(--grow), 1.15))); }
-.cm-line.is-active.k-h3 { font-size: max(calc(19px * var(--grow)), calc(21px * min(var(--grow), 1.15))); }
+.cm-line.is-active { font-size: calc(var(--base) * var(--grow)); line-height: 1.35; color: var(--ink); }
+.cm-line.is-active.k-h1 { font-size: max(calc(var(--base) * var(--grow)), calc(34px * min(var(--grow), 1.15))); }
+.cm-line.is-active.k-h2 { font-size: max(calc(var(--base) * var(--grow)), calc(26px * min(var(--grow), 1.15))); }
+.cm-line.is-active.k-h3 { font-size: max(calc(var(--base) * var(--grow)), calc(21px * min(var(--grow), 1.15))); }
 .cm-line.is-active.k-code, .cm-line.is-active.k-fence { font-size: calc(16px * var(--grow)); }
 /* typewriter: room above and below, so the first and last lines can sit in the middle */
 .is-typewriter .scroller .cm-content { padding-top: 45vh; padding-bottom: 50vh; }

@@ -33,6 +33,9 @@ kept per file while the app is open. Ctrl F finds and replaces.
 
 In the More menu:
 
+- **Font** sets the page's typeface: Sans (IBM Plex Sans), Serif (IBM Plex Serif), Mono
+  (IBM Plex Mono) or Legible (Atkinson Hyperlegible, made for low vision). Menus keep Plex Sans and
+  code stays monospace. All four are bundled, so they work offline.
 - **Typing line size** sets how much the line you type on grows, from 1× to 2.5×.
 - **Typewriter scrolling** keeps that line in the middle of the window while you type or move with
   the keyboard, gliding there instead of jumping. Clicks don't scroll the page.
