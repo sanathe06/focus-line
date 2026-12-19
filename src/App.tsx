@@ -85,7 +85,7 @@ export function App() {
 
   return (
     <div
-      className={`zen${prefs.typewriter ? ' is-typewriter' : ''}`}
+      className={`zen${prefs.typewriter ? ' is-typewriter' : ''}${prefs.focus ? ' is-focus' : ''}`}
       style={{ '--grow': prefs.grow } as CSSProperties}
       onMouseMove={zen.wake}
     >

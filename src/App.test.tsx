@@ -104,7 +104,10 @@ describe('App', () => {
     expect(screen.getByText('2.40×')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Typewriter scrolling'));
     expect(zen.className).not.toContain('is-typewriter');
-    expect(JSON.parse(localStorage.getItem('zen-prefs')!)).toEqual({ grow: 2.4, typewriter: false });
+    expect(zen.className).toContain('is-focus');
+    fireEvent.click(screen.getByLabelText('Blur other lines'));
+    expect(zen.className).not.toContain('is-focus');
+    expect(JSON.parse(localStorage.getItem('zen-prefs')!)).toEqual({ grow: 2.4, typewriter: false, focus: false });
   });
 
   it('creates and renames a file, and toggles the theme and shortcuts', async () => {

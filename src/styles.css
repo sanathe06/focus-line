@@ -170,7 +170,11 @@ a:hover { color: inherit; }
   font-size: 19px;
   caret-color: var(--accent);
 }
-.scroller .cm-line { padding: 0; overflow-wrap: anywhere; transition: font-size .18s ease-out; }
+.scroller .cm-line {
+  padding: 0;
+  overflow-wrap: anywhere;
+  transition: font-size .28s cubic-bezier(.2, .7, .2, 1), filter .4s ease, opacity .4s ease;
+}
 .scroller .cm-cursor { border-left: 2px solid var(--accent); }
 .scroller .cm-selectionBackground,
 .scroller .cm-focused .cm-selectionBackground,
@@ -201,6 +205,9 @@ a:hover { color: inherit; }
 .cm-line.is-active.k-code, .cm-line.is-active.k-fence { font-size: calc(16px * var(--grow)); }
 /* typewriter: room above and below, so the first and last lines can sit in the middle */
 .is-typewriter .scroller .cm-content { padding-top: 45vh; padding-bottom: 50vh; }
+/* focus: while editing, every line but the one being typed on blurs and fades */
+.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw) { filter: blur(2px); opacity: .4; }
+.is-focus .cm-editor.is-edit .cm-line:not(.is-active):not(.is-raw):hover { filter: blur(.6px); opacity: .7; }
 @media (prefers-reduced-motion: reduce) {
   .scroller .cm-line { transition: none; }
 }

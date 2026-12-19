@@ -35,7 +35,9 @@ In the More menu:
 
 - **Typing line size** sets how much the line you type on grows, from 1× to 2.5×.
 - **Typewriter scrolling** keeps that line in the middle of the window while you type or move with
-  the keyboard. Clicks don't scroll the page.
+  the keyboard, gliding there instead of jumping. Clicks don't scroll the page.
+- **Blur other lines** blurs and fades every line but the one you type on while editing. Pointing
+  at a line sharpens it a little, so you can see what you are about to click.
 
 Both are remembered.
 

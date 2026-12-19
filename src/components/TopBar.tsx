@@ -103,6 +103,14 @@ export function TopBar(p: Props) {
                 onChange={(e) => p.onPrefs({ ...p.prefs, typewriter: e.target.checked })}
               />
             </label>
+            <label className="zb zrow item spread check">
+              <span>Blur other lines</span>
+              <input
+                type="checkbox"
+                checked={p.prefs.focus}
+                onChange={(e) => p.onPrefs({ ...p.prefs, focus: e.target.checked })}
+              />
+            </label>
             <div className="menu-sep" role="separator" />
             <button type="button" role="menuitem" className="zb zrow item spread" onClick={p.onShortcuts}>
               <span>Shortcuts</span>
