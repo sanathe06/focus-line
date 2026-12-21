@@ -10,7 +10,8 @@
     "test": "vitest run",
     "tauri": "tauri",
     "installer:arm64": "tauri build --target aarch64-pc-windows-msvc",
-    "installer:x64": "tauri build --target x86_64-pc-windows-msvc"
+    "installer:x64": "tauri build --target x86_64-pc-windows-msvc",
+    "installer:mac-arm64": "tauri build --target aarch64-apple-darwin"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

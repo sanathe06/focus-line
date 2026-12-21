@@ -29,6 +29,30 @@ particular kind of PC, from either kind:
 Each needs its Rust target (`rustup target add x86_64-pc-windows-msvc` or `aarch64-pc-windows-msvc`)
 and the matching MSVC build tools in the Visual Studio C++ Build Tools.
 
+### Mac (Apple Silicon)
+
+A Mac build has to be made on a Mac. On an Apple Silicon Mac with Xcode's command line tools,
+`rustup target add aarch64-apple-darwin`, then `npm run installer:mac-arm64`. The app and a disk
+image are written to `src-tauri/target/aarch64-apple-darwin/release/bundle/` (`macos/` and `dmg/`).
+`src-tauri/tauri.macos.conf.json` holds the Mac settings; Tauri reads it on top of
+`tauri.conf.json` only when building on a Mac.
+
+From Windows, let GitHub build it: see Releasing below.
+
+Without Apple signing secrets the app is ad-hoc signed. It runs, but macOS blocks the first open of
+a downloaded copy: open it from Finder, then allow it under System Settings > Privacy & Security >
+Open Anyway. To sign and notarize, add these repository secrets (an Apple Developer Program
+membership is needed):
+
+| Secret | What it is |
+| --- | --- |
+| `APPLE_CERTIFICATE` | Your Developer ID Application certificate exported as `.p12`, base64 on one line (`base64 -i cert.p12`) |
+| `APPLE_CERTIFICATE_PASSWORD` | The `.p12` export password |
+| `APPLE_SIGNING_IDENTITY` | Its name, like `Developer ID Application: Your Name (TEAMID)` |
+| `APPLE_API_ISSUER` | App Store Connect API issuer ID, for notarization |
+| `APPLE_API_KEY` | The API key's ID |
+| `APPLE_API_PRIVATE_KEY` | The contents of the key's `AuthKey_<id>.p8` file |
+
 The installer installs for the current user only, so it needs no admin rights, into `%LOCALAPPDATA%\Focus Line`,
 with a Start menu shortcut and an entry in Installed apps. Uninstalling keeps your settings unless
 you tick the box to delete them. The first build downloads NSIS, which Tauri uses to make the installer.
@@ -74,3 +98,19 @@ styles it, `commands.ts` has the formatting commands, `suggest.ts` the word sugg
 `prefs.ts` the settings.
 
 The browser version has no folder access; it keeps sample files in local storage.
+
+## Releasing
+
+`.github/workflows/release.yml` builds all three installers on GitHub and publishes a release:
+
+1. Set the new version in `package.json`.
+2. Add a section for it to `CHANGELOG.md`, headed `## <version> (<date>)`, and push to `main`.
+3. Tag and push: `git tag v<version>` then `git push origin v<version>`.
+
+The workflow checks that the tag matches `package.json` and that `CHANGELOG.md` on `main` has a
+section for that version, and stops if either is missing. It then builds the Windows x64 installer
+(and runs the tests), the Windows ARM64 installer on an ARM runner, and the Apple Silicon `.dmg`,
+and publishes a GitHub Release named `Focus Line <version>` with that changelog section as its notes
+and the three files attached. Running it by hand from the Actions tab builds the installers (kept
+on the run as artifacts) without releasing.
+

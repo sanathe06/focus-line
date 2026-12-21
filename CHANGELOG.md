@@ -2,6 +2,14 @@
 
 All notable changes to Focus Line. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### App
+
+- Mac build for Apple Silicon (M1 and later), as a `.dmg`.
+- Releases are built on GitHub: pushing a version tag publishes the Windows x64, Windows ARM64 and
+  Mac installers with that version's changelog notes.
+
 ## 0.1.0 (2026-12-20)
 
 The first release.
